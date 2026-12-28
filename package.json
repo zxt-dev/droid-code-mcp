@@ -1,0 +1,30 @@
+{
+  "name": "droid-code-mcp",
+  "version": "0.1.0",
+  "description": "MCP server: run code in many languages, format code, query SQL. From the Droid Code project.",
+  "type": "module",
+  "bin": {
+    "droid-code-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^3.25.0",
+    "express": "^5.1.0",
+    "quickjs-emscripten": "^0.32.0",
+    "sucrase": "^3.35.0",
+    "fengari": "^0.1.4",
+    "biwascheme": "0.8.3",
+    "tau-prolog": "0.3.4",
+    "JSCPP": "2.0.9",
+    "sql.js": "^1.13.0",
+    "prettier": "^3.6.0"
+  }
+}
