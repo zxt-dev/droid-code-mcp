@@ -25,3 +25,14 @@ jobs:
         run: |
           node test/smoke.mjs 2>&1 | tee /tmp/smoke.txt || true
           echo "::notice title=MCP-node${{ matrix.node }}::$(cut -c1-200 /tmp/smoke.txt | tr '\n' '~' | cut -c1-3500)"
+  npx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start it the way Claude Code and Claude Desktop will
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' | timeout 180 npx -y github:zxt-dev/droid-code-mcp 2>/tmp/err.txt | head -c 500 > /tmp/npx.txt || true
+          echo "::notice title=NPX::$(cat /tmp/npx.txt | tr '\n' ' ') ERR: $(head -c 300 /tmp/err.txt | tr '\n' ' ')"
