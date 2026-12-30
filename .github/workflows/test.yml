@@ -1,0 +1,27 @@
+name: Test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "src/**"
+      - "test/**"
+      - "package.json"
+      - ".github/workflows/test.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install
+        run: npm install > /tmp/npm.log 2>&1 || (tail -20 /tmp/npm.log; exit 1)
+      - name: Smoke test
+        run: |
+          node test/smoke.mjs 2>&1 | tee /tmp/smoke.txt || true
+          echo "::notice title=MCP-node${{ matrix.node }}::$(cut -c1-200 /tmp/smoke.txt | tr '\n' '~' | cut -c1-3500)"
