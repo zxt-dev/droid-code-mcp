@@ -1,0 +1,33 @@
+services:
+  mcp:
+    build: ..
+    restart: unless-stopped
+    environment:
+      - DROID_CODE_TOKEN=${DROID_CODE_TOKEN}
+      - DROID_CODE_MAX_RUNS=3
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    cpus: 1.5
+    expose:
+      - "8787"
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - mcp
+volumes:
+  caddy_data:
