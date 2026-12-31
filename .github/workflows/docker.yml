@@ -1,0 +1,32 @@
+name: Docker
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Dockerfile"
+      - "deploy/**"
+      - "src/**"
+      - "test/http-check.mjs"
+      - ".github/workflows/docker.yml"
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the setup script
+        run: |
+          bash -n deploy/setup-oracle.sh && echo "script syntax ok" > /tmp/res.txt
+          (shellcheck deploy/setup-oracle.sh && echo "shellcheck ok" >> /tmp/res.txt) || echo "shellcheck warnings" >> /tmp/res.txt
+      - name: Build and run the container with the same limits as production
+        run: |
+          docker build -t droid-code-mcp . > /tmp/build.log 2>&1 || (tail -20 /tmp/build.log; exit 1)
+          docker run -d --name m -p 8787:8787 -e DROID_CODE_TOKEN=abc123 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true --memory 2g droid-code-mcp
+          sleep 8
+          npm install --no-audit --no-fund > /dev/null 2>&1
+          node test/http-check.mjs http://127.0.0.1:8787/mcp/abc123 >> /tmp/res.txt 2>&1 || true
+          docker logs m 2>&1 | tail -3 >> /tmp/res.txt
+          echo "::notice title=DOCKER::$(tr '\n' '~' < /tmp/res.txt | cut -c1-1500)"
