@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads';
 
-export function runCode(opts) {
+function runOne(opts) {
   return new Promise(resolve => {
     const startup = opts.startupMs || 20000;
     const w = new Worker(new URL('./worker.js', import.meta.url), { workerData: opts, resourceLimits: { maxOldGenerationSizeMb: 768 } });
@@ -17,4 +17,20 @@ export function runCode(opts) {
     w.on('error', e => finish({ ok: false, stdout: '', stderr: String((e && e.message) || e) }));
     w.on('exit', c => finish({ ok: false, stdout: '', stderr: 'The engine stopped unexpectedly (code ' + c + ')' }));
   });
+}
+
+const MAX = Number(process.env.DROID_CODE_MAX_RUNS || 3);
+let active = 0;
+const waiting = [];
+async function acquire() {
+  if (active < MAX) { active++; return; }
+  await new Promise(r => waiting.push(r));
+}
+function release() {
+  const next = waiting.shift();
+  if (next) next(); else active--;
+}
+export async function runCode(opts) {
+  await acquire();
+  try { return await runOne(opts); } finally { release(); }
 }
